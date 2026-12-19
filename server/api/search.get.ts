@@ -1,16 +1,18 @@
 // API endpoint for searching remedies
-import { scrapeFarmex } from '../scrapers/farmex.js';
-import { scrapeCurie } from '../scrapers/curie.js';
-import { scrapeAhumada } from '../scrapers/ahumada.js';
-import { scrapeSimi } from '../scrapers/simi.js';
+import { scrapeFarmex } from "../scrapers/farmex.js";
+import { scrapeCurie } from "../scrapers/curie.js";
+import { scrapeAhumada } from "../scrapers/ahumada.js";
+import { scrapeSimi } from "../scrapers/simi.js";
+import { normalizeSearchQuery } from "../utils/search-query";
 
 export default defineEventHandler(async (event) => {
-  const query = getQuery(event).q;
+  const query = normalizeSearchQuery(getQuery(event).q);
 
   if (!query) {
-    return {
-      error: 'Query parameter is required'
-    };
+    throw createError({
+      statusCode: 400,
+      statusMessage: "A valid query between 1 and 32 characters is required",
+    });
   }
 
   try {
@@ -19,16 +21,20 @@ export default defineEventHandler(async (event) => {
       scrapeFarmex(query),
       scrapeCurie(query),
       scrapeAhumada(query),
-      scrapeSimi(query)
+      scrapeSimi(query),
     ]);
+
     return {
       query,
-      results
+      results,
     };
   } catch (error) {
     return {
-      error: 'Failed to search remedies',
-      details: typeof error === 'object' && error && 'message' in error ? error.message : String(error)
+      error: "Failed to search remedies",
+      details:
+        typeof error === "object" && error && "message" in error
+          ? error.message
+          : String(error),
     };
   }
 });
